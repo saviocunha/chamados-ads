@@ -21,7 +21,7 @@ def inicio():
 
 @app.post("/chamados")
 def create_chamado():
-    """"Salva um chamado"""
+    """Salva um chamado"""
 
     # Declara as variáveis  globais
     global chamados
@@ -33,6 +33,9 @@ def create_chamado():
     # Adiciona o Id ao chamado
     chamado ["id"] = proximo_id
 
+    # Define o status inicial do chamado
+    chamado["status"] = "aberto"
+
     # Adiciona o novo chamado à nossa lista de chamados
     chamados.append(chamado)
 
@@ -42,7 +45,7 @@ def create_chamado():
     return {
         "message": "Chamado criado",
         "chamado": chamado
-    },200
+    },201
 
 
 @app.get("/chamados")
@@ -56,23 +59,5 @@ def get_chamado_by_id(chamado_id):
     for chamado in chamados:
         if chamado["id"] == chamado_id:
             return chamado,200
-    return {"message": "Chamado não encontrado."}, 404
+    return {"mensagem": "Chamado não encontrado"}, 404
 
-"""
-[
-    {
-        "descricao": "A Impressoa não está conectando",
-        "id": 1,
-        "prioridade": "media",
-        "solicitante": "Ana",
-        "titulo": "Impressoa sem conexão"
-    },
-    {
-        "descricao": "O nobeook não conecta no wi-fi",
-        "id": 2,
-        "prioridade": "baixa",
-        "solicitante": "Pedro",
-        "titulo": "Nobebook sem conexão"
-    }
-]
-"""

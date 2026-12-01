@@ -2,7 +2,7 @@
 
 
 ## Objetivo 
-Criar a estrutura inicial de uma API de chamados de suporte com Flask. Atividade desenvolvida na disciplina de **Programação para a Web** (curso de Análise e Desenvolvimento de Sistemas — UFCA), sob orientação do Prof. Dr. Jayr Alencar Pereira.
+Criar a estrutura de uma API de chamados de suporte com Flask. Atividade desenvolvida na disciplina de **Programação para a Web** (curso de Análise e Desenvolvimento de Sistemas — UFCA), sob orientação do Prof. Dr. Jayr Alencar Pereira.
 
 ## Aluno
 
@@ -69,27 +69,115 @@ Para sair do ambiente virtual depois, é só rodar `deactivate`.
 
 ## Rotas
 
-Por enquanto só existe uma:
+| Método | Rota | Descrição | Status de sucesso |
+| --- | --- | --- | --- |
+| GET | `/` | Verifica se a API está no ar | 200 |
+| POST | `/chamados` | Cadastra um novo chamado | 201 |
+| GET | `/chamados` | Lista todos os chamados | 200 |
+| GET | `/chamados/{id}` | Consulta um chamado pelo `id` | 200 |
 
-| Método | Rota | Retorno |
-| --- | --- | --- |
-| GET | `/` | `{"mensagem": "API de chamados em funcionamento"}` |
+Todas as respostas são em JSON (`Content-Type: application/json`).
+Por equanto os dados ficam em memória e são perdidos ao reiniciar o servidor.
 
-A resposta deve ter status **200** e o cabeçalho `Content-Type: application/json`.
+## Testando com o Postman
 
-### Testando pelo terminal
+Com a aplicação rodando (`uv run flask --app app run`), abra o Postman e crie uma
+coleção chamada **Chamados ADS**.
 
-```bash
-curl -i http://localhost:5000/
+Para não repetir a URL em cada requisição, crie uma variável na coleção:
+aba **Variables** → `base_url` = `http://localhost:5000 ou a url criada pelo github`.
+Nas requisições abaixo use `{{base_url}}` no lugar do endereço.
+
+### 1. Verificar se a API está no ar — `GET /`
+
+| Campo | Valor |
+| --- | --- |
+| Método | `GET` |
+| URL | `{{base_url}}/` |
+| Body | nenhum |
+
+Clique em **Send**. Esperado: status **200** e corpo
+
+```json
+{
+  "mensagem": "API de chamados em funcionamento"
+}
 ```
 
-Saída esperada (resumida):
+### 2. Cadastrar um chamado — `POST /chamados`
 
+| Campo | Valor |
+| --- | --- |
+| Método | `POST` |
+| URL | `{{base_url}}/chamados` |
+| Body | `raw` → tipo **JSON** |
+
+Cole no corpo:
+
+```json
+{
+  "titulo": "Impressora sem conexão",
+  "descricao": "A impressora do laboratório não aparece na rede.",
+  "solicitante": "Ana",
+  "prioridade": "media"
+}
 ```
-HTTP/1.1 200 OK
-Content-Type: application/json
 
-{"mensagem":"API de chamados em funcionamento"}
+> Ao escolher **Body → raw → JSON**, o Postman já envia o cabeçalho
+> `Content-Type: application/json`. Se esse cabeçalho faltar, a API responde
+> **415 Unsupported Media Type**.
+
+Clique em **Send**. Esperado: status **201** e corpo
+
+```json
+{
+  "message": "Chamado criado",
+  "chamado": {
+    "titulo": "Impressora sem conexão",
+    "descricao": "A impressora do laboratório não aparece na rede.",
+    "solicitante": "Ana",
+    "prioridade": "media",
+    "id": 1,
+    "status": "aberto"
+  }
+}
+```
+
+O `id` é gerado pela API e o `status` inicial é sempre `"aberto"`.
+Envie o mesmo `POST` mais uma vez: o novo chamado recebe `id: 2` e o anterior
+continua armazenado.
+
+### 3. Listar os chamados — `GET /chamados`
+
+| Campo | Valor |
+| --- | --- |
+| Método | `GET` |
+| URL | `{{base_url}}/chamados` |
+| Body | nenhum |
+
+Esperado: status **200** e um array com todos os chamados cadastrados.
+Se nenhum chamado tiver sido criado, o retorno é `[]`.
+
+### 4. Consultar um chamado pelo id — `GET /chamados/1`
+
+| Campo | Valor |
+| --- | --- |
+| Método | `GET` |
+| URL | `{{base_url}}/chamados/1` |
+| Body | nenhum |
+
+Esperado: status **200** e os dados do chamado de `id` 1.
+
+### 5. Testar um id inexistente — `GET /chamados/99`
+
+Repita a requisição anterior trocando `1` por `99`.
+
+Esperado: status **404** e corpo
+
+```json
+{
+  "mensagem": "Chamado não encontrado"
+}
 ```
 
 ## Licença
