@@ -49,12 +49,12 @@ def create_chamado():
 
 
 @app.get("/chamados")
-def get_chamados():
+def read_chamados():
     global chamados
     return chamados
 
 @app.get("/chamados/<int:chamado_id>")
-def get_chamado_by_id(chamado_id):
+def read_chamado(chamado_id):
     """Retorna o chamado que tem id == chamado_id"""
     for chamado in chamados:
         if chamado["id"] == chamado_id:
@@ -81,3 +81,19 @@ def update_chamado(chamado_id):
                 "chamado": dados
             },200
     return {"message": "chamado não encontrado"}, 404
+
+
+
+@app.delete("/chamados/<int:chamado_id>")
+def delete_chamado(chamado_id):
+        """Deleta um chamado"""
+     # 1 - Localizar o chaado que o cliente/usuario quer excluir
+        for indice, chamado in enumerate(chamados):
+            if chamado["id"] == chamado_id:
+                # 2 - Exluir o chamado da lista
+                chamados.pop(indice)
+                return{
+                    "message": "Chamado removido com sucesso"
+                }, 200
+            
+        return {"message": "chamado não encontrado"}, 404
