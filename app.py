@@ -1,10 +1,22 @@
-from flask import Flask, request
+from flask import Flask, request, jsonify
 from flasgger import Swagger
+
+from pathlib import Path
+from db import init_app, get_db
 
 
 # criando a aplicação flask, ou seja, nossa API
 app = Flask(__name__)
 
+
+# Criar uma pasta para salvar o banco de dados
+Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+
+# Colocar o nome dess pasta + arquivo de bd no config["DATASET"]
+app.config["DATABASE"] = str(Path(app.instance_path) / "chamados.sqlite")
+
+# Iniciar a aplicação registrando o banco de dados
+init_app(app)
 
 # cria a interface da documentação da nossa API
 swagger = Swagger(app, template={
@@ -20,11 +32,14 @@ swagger = Swagger(app, template={
     ]
 })
 
-"""
-Variáveis para salvar os dados dos chamados -- TEMPORÁRIO
-"""
-chamados = []
-proximo_id = 1
+def validar_dados(dados, campos):
+    if not isinstance(dados, dict):
+      return "Envie um objeto JSON"
+    for campo in campos:
+        valor = dados.get(campo, None)
+        if not isinstance(valor, str) or not valor.strip():
+            return(f"O campo {campo} está vazio. Por favor, preencha")
+    return None
 
 
 """
@@ -76,29 +91,28 @@ def create_chamado():
       201:
         description: Chamado criado
     """
-
-    # Declara as variáveis  globais
-    global chamados
-    global proximo_id
-
     #Obtem o conteúdo enviao via POST --> Lembrar de importar o request
-    chamado = request.get_json()
+    dados = request.get_json()
 
-    # Adiciona o Id ao chamado
-    chamado ["id"] = proximo_id
+    erro = validar_dados(dados, ["titulo", "descricao", "solicitante", "prioridade"])
 
-    # Define o status inicial do chamado
-    chamado["status"] = "aberto"
+    if erro:
+        return{"mensagem": erro}, 400
 
-    # Adiciona o novo chamado à nossa lista de chamados
-    chamados.append(chamado)
+    #salvar no banco de dados
+    db = get_db()
 
-    # incrementa o proximo id
-    proximo_id += 1
+    with db:
+        cursor = db.execute(
+            "INSERT INTO chamados (titulo, descricao, solicitante, prioridade)"
+            "VALUES (?, ?, ?, ?)",
+            (dados["titulo"].strip(), dados["descricao"].strip(), dados["solicitante"].strip(), dados["prioridade"].strip())
+        )
+    chamado = db.execute("SELECT * FROM chamados WHERE id = ?", (cursor.lastrowid,)).fetchone()   
 
     return {
         "message": "Chamado criado",
-        "chamado": chamado
+        "chamado": dict(chamado)
     },201
 
 
@@ -136,8 +150,6 @@ def read_chamados():
                 type: string
                 example: aberto
     """
-    global chamados
-    return chamados
 
 @app.get("/chamados/<int:chamado_id>")
 def read_chamado(chamado_id):
