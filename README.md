@@ -27,15 +27,6 @@ git clone https://github.com/saviocunha/chamados-ads.git
 cd chamados-ads
 ```
 
-É recomendado usar um ambiente virtual para não misturar as dependências do projeto
-com as do sistema. 
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate        # Linux/macOS
-# .venv\Scripts\activate         # Windows
-```
-
 Instale o uv.
 
 ```bash
@@ -49,7 +40,13 @@ uv sync --locked
 ```
 
 As dependências (`flask` e `flasgger`) estão declaradas no `pyproject.toml`.
-Se precisar adicionar o Flasgger manualmente em outro ambiente, use `uv add flasgger`.
+
+Inicialize o banco SQLite (cria a tabela `chamados` em `instance/chamados.sqlite`):
+
+```bash
+uv run flask --app app init-db
+```
+>**OBS.:** Execute uma vez por ambiente. O comando usa `CREATE TABLE IF NOT EXISTS`, então **não apaga registros** de um banco já inicializado.
 
 Rode a aplicação
 
@@ -69,8 +66,6 @@ Aí é só abrir **http://127.0.0.1:5000** no navegador.
 
 Para encerrar a aplicação pressione CTRL + C.
 
-Para sair do ambiente virtual depois, é só rodar `deactivate`.
-
 ## Rotas
 
 | Método | Rota | Descrição | Status de sucesso | Erro |
@@ -84,7 +79,8 @@ Para sair do ambiente virtual depois, é só rodar `deactivate`.
 
 O `{id}` é sempre um número inteiro. Todas as respostas são em JSON
 (`Content-Type: application/json`), exceto o `204` do `DELETE`, que não possui corpo.
-Por enquanto os dados ficam em memória e são perdidos ao reiniciar o servidor.
+Os dados são persistidos em SQLite no arquivo `instance/chamados.sqlite`.
+Os registros permanecem após reiniciar o servidor.
 
 ## Documentação (Swagger)
 
@@ -96,8 +92,7 @@ A documentação é gerada com **Flasgger** (Swagger 2.0) e fica disponível com
 Na Swagger UI, use o botão **Try it out** de cada operação para executar as requisições.
 As operações estão agrupadas nas tags `Sistema` e `Chamados`.
 
-> Use a URL com a barra final (`/apidocs/`). Sem a barra, o Flask responde com um
-> redirecionamento `308` para a versão com barra.
+
 
 ## Testando com o Postman
 
@@ -220,7 +215,7 @@ atualizado, mantendo o mesmo `id`. Para um `id` inexistente, o retorno é **404*
 | URL | `{{base_url}}/chamados/1` |
 | Body | nenhum |
 
-Esperado: status **200**, sem corpo. Para um `id` inexistente, o retorno é **404**.
+Esperado: status **204**, sem corpo. Para um `id` inexistente, o retorno é **404**.
 
 ### 7. Testar um id inexistente — `GET /chamados/99`
 
@@ -237,8 +232,6 @@ Esperado: status **404** e corpo
 ## Registro de testes
 
 O resultado da execução dos cenários de teste está em [`TESTES.md`](TESTES.md).
-O roteiro completo da atividade está em
-[`documentos/roteiro-semana-03.html`](documentos/roteiro-semana-03.html).
 
 ## Licença
 
